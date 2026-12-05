@@ -204,12 +204,15 @@ pub struct InstalledMod {
     pub built_in: bool,
     /// What it's for, as the player wants it noted ("cold", "rear turret").
     pub note: String,
+    /// For a mod that takes cargo space: paid in chassis mod slots instead,
+    /// half a slot a CF (p. 128; RULINGS.md R28).
+    pub use_slots: bool,
 }
 
 impl Default for InstalledMod {
     /// One of a mod, installed afterward. (A count of 0 would mean none.)
     fn default() -> Self {
-        InstalledMod { id: String::new(), rating: 0, count: 1, built_in: false, note: String::new() }
+        InstalledMod { id: String::new(), rating: 0, count: 1, built_in: false, note: String::new(), use_slots: false }
     }
 }
 

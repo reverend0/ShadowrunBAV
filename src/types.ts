@@ -63,6 +63,8 @@ export interface VehicleMod {
   rating_min: number | null;
   rating_max: number | null;
   many: boolean;
+  /** "chassis", "powertrain", "electronics", "either", or "none". */
+  slot_type: string;
   slots: number;
   slots_per_rating: number;
   cf: number;
@@ -183,6 +185,8 @@ export interface InstalledMod {
   count: number;
   built_in: boolean;
   note: string;
+  /** A cargo mod paid in chassis mod slots instead of cargo space. */
+  use_slots: boolean;
 }
 
 export interface StatLine {

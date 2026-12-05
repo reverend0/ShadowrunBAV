@@ -129,6 +129,9 @@ struct Worked<'a> {
     rating: i32,
     count: i32,
     slots: f64,
+    /// The slots it takes: the mod's own, or chassis for a cargo mod paid
+    /// in slots.
+    slot_type: SlotType,
     cf: f64,
     availability: Option<(i32, Option<String>)>,
     price: i64,
@@ -226,7 +229,7 @@ pub fn apply(
         // A built-in mod still costs Build Points by its slots, but with
         // R19 off it doesn't take any of the vehicle's.
         let takes_slots = ctx.built_in_uses_slots || !w.installed.built_in;
-        match w.def.slot_type {
+        match w.slot_type {
             _ if !takes_slots => {}
             SlotType::Chassis => used[0] += total,
             SlotType::Powertrain => used[1] += total,
@@ -274,7 +277,7 @@ pub fn apply(
 
     if report.cargo_used > v.cargo_cf {
         problems.push(format!(
-            "The CF mods take {} CF; the vehicle has {} CF. Increased Cargo Space adds 2 CF a rating.",
+            "The CF mods take {} CF; the vehicle has {} CF. Increased Cargo Space adds 2 CF per rating.",
             number(report.cargo_used),
             number(v.cargo_cf)
         ));
@@ -337,7 +340,16 @@ fn work_out<'a>(
         slots = 0.0;
     }
 
-    let cf = def.cf + def.cf_per_rating * f64::from(rating);
+    let mut cf = def.cf + def.cf_per_rating * f64::from(rating);
+    // A cargo mod lists a mod-slot cost beside its CF: the slots the
+    // Increased Cargo Space mod would need to make that room, half a slot a
+    // CF, taken from the chassis (p. 128; decided).
+    let mut slot_type = def.slot_type;
+    if inst.use_slots && takes_cargo(def) {
+        slots += cf / 2.0;
+        cf = 0.0;
+        slot_type = SlotType::Chassis;
+    }
 
     let availability_text = level.and_then(|l| l.availability.clone()).unwrap_or_else(|| def.availability.clone());
     let mut availability =
@@ -392,7 +404,13 @@ fn work_out<'a>(
         }
     }
 
-    Worked { def, installed: inst, rating, count, slots, cf, availability, price: price * i64::from(count) }
+    Worked { def, installed: inst, rating, count, slots, slot_type, cf, availability, price: price * i64::from(count) }
+}
+
+/// Whether a mod takes cargo space, so it can be paid in mod slots
+/// instead (rigger cocoon, increased seating, a smuggling compartment).
+pub fn takes_cargo(def: &Mod) -> bool {
+    def.slot_type == SlotType::None && (def.cf > 0.0 || def.cf_per_rating > 0.0)
 }
 
 /// "4(I)" → (4, Some("I")); "" → None (the book's "--": no Availability).
@@ -571,8 +589,17 @@ impl Effects<'_, '_> {
             Some("spaceworthy") => self.notes.push(
                 "Spaceworthy: works in space (thrusters, or magnets to move on a hull), with tether hardpoints.".into(),
             ),
+            // Smart tires switch to racing or off-road mode to suit the
+            // surface (p. 122), so their bonus holds everywhere and goes on
+            // the stat line, unlike racing or off-road tires'.
             Some("smart-tires") => {
-                self.notes.push("Smart tires: Acceleration +5 and Speed Interval +10 on road and off road.".into())
+                v.acceleration += 5;
+                v.speed_interval += 10;
+                self.notes.push(
+                    "Smart tires: Acceleration +5 and Speed Interval +10 on road and off road, switching modes in \
+                     a combat round when the surface changes."
+                        .into(),
+                );
             }
             _ => {}
         }

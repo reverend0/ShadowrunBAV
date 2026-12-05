@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Report, VehicleMod } from "./types.ts";
-import { summary, usage, zoneAtPixel, zoneOf } from "./zones.ts";
+import { summary, takesCargo, usage, zoneAtPixel, zoneOf } from "./zones.ts";
 
 /** A report with just what `usage` reads. */
 function report(overrides: { slots?: [string, number, number][]; cargoUsed?: number; cargoLeft?: number; problems?: string[] }) {
@@ -23,6 +23,7 @@ function mod(fields: Partial<VehicleMod>): VehicleMod {
     rating_min: null,
     rating_max: null,
     many: false,
+    slot_type: "chassis",
     slots: 0,
     slots_per_rating: 0,
     cf: 0,
@@ -81,7 +82,17 @@ describe("zones", () => {
 
   it("sums up a mod's slots and price before it's added", () => {
     expect(summary(mod({ slots: 2, cost: 5000 }))).toBe("2 slots · 5,000¥");
-    expect(summary(mod({ slots_per_rating: 1, cost_per_rating: 15000 }))).toBe("1 slot a rating · 15,000¥ a rating");
-    expect(summary(mod({ cf: 50, cost: 80000 }))).toBe("50 CF · 80,000¥");
+    // "Per rating", as the books write it.
+    expect(summary(mod({ slots_per_rating: 1, cost_per_rating: 15000 }))).toBe("1 slot per rating · 15,000¥ per rating");
+  });
+
+  it("gives a cargo mod's CF or the chassis slots it can take instead", () => {
+    const cocoon = mod({ slot_type: "none", cf: 1, cost: 3000 });
+    expect(takesCargo(cocoon)).toBe(true);
+    expect(summary(cocoon)).toBe("1 CF or 0.5 slots · 3,000¥");
+    expect(summary(mod({ slot_type: "none", cf: 50, cost: 75000 }))).toBe("50 CF or 25 slots · 75,000¥");
+    expect(summary(mod({ slot_type: "none", cf_per_rating: 1 }))).toBe("1 CF or 0.5 slots per rating");
+    expect(takesCargo(mod({ slot_type: "none" }))).toBe(false); // an accessory
+    expect(takesCargo(mod({ slots: 2 }))).toBe(false);
   });
 });

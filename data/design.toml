@@ -21,121 +21,121 @@ cargo_cf = 0.0
 class = 1
 length = "2–20 cm"
 weight = "10 kg"
-cargo_cf = 0.0
+cargo_cf = 0.005
 
 [[size_class]]
 class = 2
 length = "21 cm–1 m"
 weight = "50 kg"
-cargo_cf = 0.005
+cargo_cf = 0.025
 
 [[size_class]]
 class = 3
 length = "1–2 m"
 weight = "200 kg"
-cargo_cf = 0.025
+cargo_cf = 0.1
 
 [[size_class]]
 class = 4
 length = "2–3 m"
 weight = "500 kg"
-cargo_cf = 0.1
+cargo_cf = 0.25
 
 [[size_class]]
 class = 5
 length = "3–4 m"
-weight = ""
-cargo_cf = 0.25
-
-[[size_class]]
-class = 6
-length = "4–6 m"
 weight = "1,000 kg"
 cargo_cf = 0.5
 
 [[size_class]]
-class = 7
-length = "6–8 m"
+class = 6
+length = "4–6 m"
 weight = "2,000 kg"
 cargo_cf = 1.0
 
 [[size_class]]
-class = 8
-length = "8–10 m"
+class = 7
+length = "6–8 m"
 weight = "3,000 kg"
 cargo_cf = 4.0
 
 [[size_class]]
-class = 9
-length = "10–15 m"
+class = 8
+length = "8–10 m"
 weight = "5,000 kg"
 cargo_cf = 6.0
 
 [[size_class]]
-class = 10
-length = "15–20 m"
+class = 9
+length = "10–15 m"
 weight = "10,000 kg"
 cargo_cf = 10.0
 
 [[size_class]]
-class = 11
-length = "20–25 m"
+class = 10
+length = "15–20 m"
 weight = "15,000 kg"
 cargo_cf = 15.0
 
 [[size_class]]
-class = 12
-length = "25–30 m"
+class = 11
+length = "20–25 m"
 weight = "20,000 kg"
 cargo_cf = 20.0
 
 [[size_class]]
-class = 13
-length = "30–40 m"
+class = 12
+length = "25–30 m"
 weight = "25,000 kg"
 cargo_cf = 50.0
 
 [[size_class]]
-class = 14
-length = "40–50 m"
+class = 13
+length = "30–40 m"
 weight = "50,000 kg"
 cargo_cf = 100.0
 
 [[size_class]]
-class = 15
-length = "60–100 m"
+class = 14
+length = "40–50 m"
 weight = "75,000 kg"
 cargo_cf = 150.0
 
 [[size_class]]
-class = 16
-length = "100–150 m"
+class = 15
+length = "60–100 m"
 weight = "150,000 kg"
 cargo_cf = 250.0
 
 [[size_class]]
-class = 17
-length = "150–200 m"
+class = 16
+length = "100–150 m"
 weight = "300,000 kg"
 cargo_cf = 500.0
 
 [[size_class]]
-class = 18
-length = "200–300 m"
+class = 17
+length = "150–200 m"
 weight = "500,000 kg"
 cargo_cf = 1000.0
 
 [[size_class]]
-class = 19
-length = "300–500 m"
+class = 18
+length = "200–300 m"
 weight = "1,000,000 kg"
 cargo_cf = 2000.0
 
 [[size_class]]
-class = 20
-length = "500 m and over"
+class = 19
+length = "300–500 m"
 weight = "2,000,000 kg"
 cargo_cf = 4000.0
+
+[[size_class]]
+class = 20
+length = "500 m and over"
+weight = "5,000,000+ kg"
+cargo_cf = 10000.0
 
 # Chassis (p. 150). `kind` is ground, water, air, or drone; a drone's
 # `drone_size` sets its Acceleration multiplier (see `calc.rs`). `form` is its

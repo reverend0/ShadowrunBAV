@@ -465,7 +465,7 @@ requires = "passenger"
 
 [[mod]]
 id = "cargo-space"
-name = "Increased Cargo Space (2 CF a rating)"
+name = "Increased Cargo Space (2 CF per rating)"
 group = "seating"
 slot_type = "chassis"
 rating_min = 1
@@ -477,7 +477,7 @@ effect = "cargo"
 
 [[mod]]
 id = "increased-seating"
-name = "Increased Seating (a seat a rating)"
+name = "Increased Seating (1 seat per rating)"
 group = "seating"
 slot_type = "none"
 rating_min = 1

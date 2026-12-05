@@ -102,14 +102,28 @@ export function usage(zone: Zone, r: Report, accessories: number): { text: strin
   }
 }
 
+/** "1 slot", "0.5 slots". */
+function slotCount(n: number): string {
+  return `${num(n)} slot${n === 1 ? "" : "s"}`;
+}
+
+/**
+ * Whether a mod takes cargo space, so it can be paid in chassis mod slots
+ * instead, half a slot per CF (p. 128), as Rust's `takes_cargo` decides.
+ */
+export function takesCargo(mod: VehicleMod): boolean {
+  return mod.slot_type === "none" && (mod.cf > 0 || mod.cf_per_rating > 0);
+}
+
 /** A mod's slots and price in a few words, for its row before it's added. */
 export function summary(mod: VehicleMod): string {
   const parts: string[] = [];
-  if (mod.slots > 0) parts.push(`${num(mod.slots)} slot${mod.slots === 1 ? "" : "s"}`);
-  if (mod.slots_per_rating > 0) parts.push(`${num(mod.slots_per_rating)} slot${mod.slots_per_rating === 1 ? "" : "s"} a rating`);
-  if (mod.cf > 0) parts.push(`${num(mod.cf)} CF`);
-  if (mod.cf_per_rating > 0) parts.push(`${num(mod.cf_per_rating)} CF a rating`);
+  if (mod.slots > 0) parts.push(slotCount(mod.slots));
+  if (mod.slots_per_rating > 0) parts.push(`${slotCount(mod.slots_per_rating)} per rating`);
+  // A cargo mod's CF, or the chassis slots it can take instead.
+  if (mod.cf > 0) parts.push(`${num(mod.cf)} CF or ${slotCount(mod.cf / 2)}`);
+  if (mod.cf_per_rating > 0) parts.push(`${num(mod.cf_per_rating)} CF or ${slotCount(mod.cf_per_rating / 2)} per rating`);
   if (mod.cost > 0) parts.push(`${mod.cost.toLocaleString("en-US")}¥`);
-  if (mod.cost_per_rating > 0) parts.push(`${mod.cost_per_rating.toLocaleString("en-US")}¥ a rating`);
+  if (mod.cost_per_rating > 0) parts.push(`${mod.cost_per_rating.toLocaleString("en-US")}¥ per rating`);
   return parts.join(" · ");
 }

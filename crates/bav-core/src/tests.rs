@@ -174,8 +174,22 @@ fn hover_is_two_better_everywhere() {
 
 #[test]
 fn a_truck_has_4_cf_more_cargo() {
-    // Size Class 8's 4 CF, plus 4.
-    assert_eq!(run(&design("truck", "wheeled", "basic")).stats.cargo_cf, 8.0);
+    // Size Class 8's 6 CF, plus 4.
+    assert_eq!(run(&design("truck", "wheeled", "basic")).stats.cargo_cf, 10.0);
+}
+
+#[test]
+fn cargo_and_weight_come_from_the_size_class_table() {
+    // Each Size Class has its own row of the table (p. 150); a car, Size
+    // Class 6, has 1 CF and weighs 2,000 kg (RULINGS.md R27).
+    let car = run(&design("car", "wheeled", "basic"));
+    assert_eq!((car.stats.size_class, car.stats.cargo_cf), (6, 1.0));
+    assert_eq!(car.stats.weight, "2,000 kg");
+    assert_eq!(car.stats.cargo, "1 CF");
+    let bike = run(&design("bike", "wheeled", "basic")); // Size Class 4
+    assert_eq!((bike.stats.cargo.as_str(), bike.stats.weight.as_str()), ("1/4 CF", "500 kg"));
+    // The smallest classes in kilograms: Size Class 2 holds 5 kg.
+    assert_eq!(crate::calc::cargo_text(Catalog::builtin().size_class(2).cargo_cf), "5 kg");
 }
 
 #[test]
@@ -341,7 +355,7 @@ fn improved_size_adds_a_class_two_body_and_half_the_seats() {
     d.improvements.size = 1;
     let r = run(&d);
     assert_eq!((r.stats.size_class, r.stats.body, r.stats.seat), (7, 12, 6));
-    assert_eq!(r.stats.cargo, "1 CF"); // Size Class 7's
+    assert_eq!(r.stats.cargo, "4 CF"); // Size Class 7's
     d.improvements.size = -3; // at most 2 levels down
     assert!(run(&d).problems.iter().any(|p| p.starts_with("Improved Size")));
 }
@@ -358,12 +372,12 @@ fn a_drones_size_comes_from_its_chassis_except_a_large_drone_grows() {
 
 #[test]
 fn improved_cargo_adds_2_cf_at_most_3_levels_or_doubling() {
-    let mut d = design("truck", "wheeled", "basic"); // 8 CF: 3 levels
+    let mut d = design("truck", "wheeled", "basic"); // 10 CF: 3 levels
     d.improvements.cargo = 3;
     let r = run(&d);
-    assert_eq!(r.stats.cargo_cf, 14.0);
+    assert_eq!(r.stats.cargo_cf, 16.0);
     assert!(r.problems.is_empty());
-    let mut car = design("car", "wheeled", "basic"); // 1/2 CF: no room
+    let mut car = design("car", "wheeled", "basic"); // 1 CF: no room to double by 2
     car.improvements.cargo = 1;
     assert!(run(&car).problems.iter().any(|p| p.starts_with("Improved Cargo Space")));
 }
@@ -395,7 +409,7 @@ fn heavy_duty_and_lightweight_change_body_by_half() {
 #[test]
 fn cargo_hauler_doubles_cargo_and_halves_seats_to_at_least_two() {
     let r = run(&with_mods(design("van", "wheeled", "basic"), &["cargo-hauler"]));
-    assert_eq!(r.stats.cargo_cf, 2.0);
+    assert_eq!(r.stats.cargo_cf, 8.0); // Size Class 7's 4 CF, doubled
     assert_eq!(r.stats.seat, 3);
     let bike = run(&with_mods(design("bike", "wheeled", "basic"), &["cargo-hauler"]));
     assert_eq!(bike.stats.seat, 2);

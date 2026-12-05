@@ -5,7 +5,7 @@
 The page numbers are *Double Clutch*'s. The book's wording isn't quoted; each ruling says in a few words where the book disagrees, so you can find it in your copy.
 
 - [Build Your Dream](#build-your-dream-pp-147157): designing a vehicle (R1–R11)
-- [Making It Yours](#making-it-yours-pp-120144): mods (R12–R20)
+- [Making It Yours](#making-it-yours-pp-120144): mods (R12–R20, R27–R28)
 - [Deadly Arts](#deadly-arts): its mil-spec options and mods (R21–R23)
 - [Other books](#other-books): Smooth Operations, Explosive Decompression, Sixth World Companion (R24–R26)
 - [The examples, corrected](#the-examples-corrected): the three build examples' numbers next to the app's
@@ -57,13 +57,17 @@ Found another? [Open an issue](../../issues) with the page and what disagrees.
 
 **R20. Built-in mods add their Build Points** (p. 151; Example 3, p. 156). Example 3 gives Realistic Features 4 "8 Build Points" and Chameleon Coating 2 "4", but its Build Point Value of 67 leaves those 12 out. *The app:* adds them.
 
+**R27. Cargo space comes from the Size Class table only** (p. 150; p. 128). The design chapter's Size Class table gives each class its cargo (a car, Size Class 6, has 1 CF); "Making It Yours" gives a passenger vehicle 150% of its Seating (a 4-seat car, 6 CF). *The app:* the table, plus a truck's 4 CF. The 150% is temporary room, like folding seats away, not space a design is built or modded with.
+
+**R28. A cargo mod can take mod slots instead of cargo space** (p. 128). Each cargo mod lists a CF cost and a mod-slot cost: the slots the Increased Cargo Space mod would need to make that room (a rigger cocoon, 0.5 slots or 1 CF). *The app:* cargo space by default; each such mod has "Use mod slots", which takes half a chassis slot per CF instead. The portable facility's and the Mobile Magic Lodge's "25 or 50 CF" are 25 slots or 50 CF.
+
 ## Deadly Arts
 
 Page numbers in this section are *Deadly Arts*'. Its options are used only when a design turns the book on.
 
 **R21. Design Points are Build Points** (pp. 150–152). Deadly Arts prices its mil-spec design options in Design Points and calls them an expansion of Double Clutch's design options. Double Clutch itself uses both names for one total: its overview (p. 149) builds a "Design Point Value", which p. 155 prices at 1,000¥ a point, and the rest of the chapter calls it the Build Point Value. *The app:* they're added to the Build Point Value.
 
-**R22. The Mobile Magic Lodge takes 50 CF** (p. 166). Its box offers 25 or 50 CF at one price, with a stray second Cost column. *The app:* one size, 50 CF, 80,000¥.
+**R22. The Mobile Magic Lodge takes 50 CF** (p. 166). Its box offers 25 or 50 CF at one price, with a stray second Cost column. *The app:* one size, 50 CF (or 25 chassis slots, R28), 80,000¥.
 
 **R23. Any mil-spec option makes it military** (p. 150). Building or repairing a military vehicle is +8 to the threshold, and the book doesn't say what makes a design military. *The app:* any of the mil-spec design options; the build test's threshold is 28.
 
@@ -111,7 +115,6 @@ Where the book is silent, the app assumes the following. Each is one place in th
 - Easy Assembly's ⅓ Body and Powered Breakdown's ½ Body slots round up.
 - An anti-theft system's rating 1 comes with any Pilot, so it's free.
 - Living space costs a month of its lifestyle per occupant, at the core rulebook's prices.
-- Increased Seating takes 1 CF of cargo a seat; its box's "or 0.5 slots" is the cargo space Increased Cargo Space would make.
 - Elemental hardening has no Availability (its box has none).
 - Deadly Arts: a mil-spec frame adds its rating to the Body on the stat line, as Increased Structural Integrity does, without adding mod slots or changing the speed modifier; its limit, half the Body, is the designed Body's.
 - Deadly Arts: a frame's offset applies to Double Clutch's milspec plate too, not only heavy mil-spec plate.

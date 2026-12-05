@@ -9,7 +9,7 @@ import type { Update } from "@tauri-apps/plugin-updater";
 import { checkNow, installUpdate, startUpdateChecks } from "./updater.ts";
 import { CANCEL, DONT_SAVE, mayClose, SAVE } from "./closing.ts";
 import { isPicture, loadPicture } from "./picture.ts";
-import { summary, usage, ZONES, type Zone, zoneAtPixel, zoneOf } from "./zones.ts";
+import { summary, takesCargo, usage, ZONES, type Zone, zoneAtPixel, zoneOf } from "./zones.ts";
 import { chassisLabel, consoleLabel, factor, fileName, powertrainLabel, signed, thousands } from "./format.ts";
 import {
   type Catalog,
@@ -193,7 +193,7 @@ function renderForm(): void {
     levels.append(
       el("label", { for: `imp-${imp.id}` }, imp.name),
       Object.assign(input, { id: `imp-${imp.id}` }),
-      el("span", { class: "hint" }, `${imp.per_level} BP a level, ${limit}`),
+      el("span", { class: "hint" }, `${imp.per_level} BP per level, ${limit}`),
     );
   }
   const options = el(
@@ -447,7 +447,9 @@ function milspecFieldset(): HTMLElement {
     el(
       "div",
       { class: "checks" },
-      checkbox("Airframe ceramic plate (2 BP a point of Armor)", ms.airframe_plate, (airframe_plate) => set({ airframe_plate })),
+      checkbox("Airframe ceramic plate (2 BP per point of Armor)", ms.airframe_plate, (airframe_plate) =>
+        set({ airframe_plate }),
+      ),
     ),
     select(
       "Heavy plate",
@@ -468,7 +470,7 @@ function milspecFieldset(): HTMLElement {
     ),
     el(
       "label",
-      { class: "field", title: "Body + its rating, up to half the Body; 10 BP + 5 a rating" },
+      { class: "field", title: "Body + its rating, up to half the Body; 10 BP + 5 per rating" },
       el("span", {}, "Frame"),
       numberBox(ms.frame, 0, 12, "Mil-spec frame rating (0 for none)", (frame) => set({ frame: Math.max(0, frame) })),
     ),
@@ -530,9 +532,20 @@ function modRow(installed: InstalledMod, index: number, withName = true): HTMLEl
       "Built in",
       installed.built_in,
       (built_in) => updateMod(index, { built_in }),
-      "Built into the design: 2 Build Points a slot, its price added to the vehicle's",
+      "Built into the design: 2 Build Points per slot, its price added to the vehicle's",
     ),
   );
+  // A cargo mod can take chassis slots instead of cargo space (p. 128).
+  if (def && takesCargo(def)) {
+    row.append(
+      checkbox(
+        "Use mod slots",
+        installed.use_slots,
+        (use_slots) => updateMod(index, { use_slots }),
+        "Pay with chassis mod slots, half a slot per CF, instead of the vehicle's cargo space",
+      ),
+    );
+  }
   const note = el("input", { type: "text", placeholder: "Note", class: "mod-note" });
   note.value = installed.note;
   note.addEventListener("change", () => updateMod(index, { note: note.value.trim() }));
@@ -777,7 +790,7 @@ function addMod(id: string): void {
   if (!def) return;
   // A rated mod starts at its lowest positive rating.
   const rating = def.rating_max == null ? 0 : Math.max(1, def.rating_min ?? 1);
-  design.mods = [...design.mods, { id, rating, count: 1, built_in: false, note: "" }];
+  design.mods = [...design.mods, { id, rating, count: 1, built_in: false, note: "", use_slots: false }];
   changed();
 }
 
@@ -830,7 +843,7 @@ function modsFieldset(): HTMLElement {
     el(
       "p",
       { class: "hint" },
-      "Installed afterward, or built into the design (2 Build Points a slot, its price added to the vehicle's).",
+      "Installed afterward, or built into the design (2 Build Points per slot, its price added to the vehicle's).",
     ),
     checkbox(
       "Built-in mods use mod slots",

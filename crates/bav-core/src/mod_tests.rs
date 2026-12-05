@@ -26,6 +26,7 @@ fn with_installed(mut d: Design, mods: &[(&str, i32, i32, bool)]) -> Design {
             count,
             built_in,
             note: String::new(),
+            use_slots: false,
         })
         .collect();
     d
@@ -387,12 +388,58 @@ fn small_drones_get_a_small_hardpoint_and_microdrones_none() {
 
 #[test]
 fn cf_mods_take_cargo_space() {
-    // A car has 1/2 CF: a rigger cocoon (1 CF) doesn't fit until
+    // A car has 1 CF: a Valkyrie module (2 CF) doesn't fit until
     // Increased Cargo Space adds 2.
-    assert!(has_problem(&run(&with(car(), &["rigger-cocoon"])), "The CF mods take 1 CF"));
-    let r = run(&with_installed(car(), &[("rigger-cocoon", 0, 1, false), ("cargo-space", 1, 1, false)]));
+    assert!(has_problem(&run(&with(car(), &["valkyrie-module"])), "The CF mods take 2 CF"));
+    let r = run(&with_installed(car(), &[("valkyrie-module", 0, 1, false), ("cargo-space", 1, 1, false)]));
     assert!(r.problems.is_empty(), "{:?}", r.problems);
-    assert_eq!(r.stats.cargo_cf, 1.5);
+    assert_eq!(r.stats.cargo_cf, 1.0);
+}
+
+/// One of a mod, installed afterward, paid in mod slots or not.
+fn paid(d: Design, id: &str, rating: i32, use_slots: bool) -> Design {
+    let mut d = with_installed(d, &[(id, rating, 1, false)]);
+    d.mods[0].use_slots = use_slots;
+    d
+}
+
+#[test]
+fn a_cargo_mod_can_take_half_a_chassis_slot_a_cf_instead() {
+    // A Valkyrie module: 2 CF, or 1 chassis slot (p. 128; decided).
+    let cargo = run(&paid(car(), "valkyrie-module", 0, false));
+    assert_eq!((cargo.mods.cargo_used, cargo.mods.slots[0].used), (2.0, 0.0));
+    let slots = run(&paid(car(), "valkyrie-module", 0, true));
+    assert_eq!((slots.mods.cargo_used, slots.mods.slots[0].used), (0.0, 1.0));
+    assert!(slots.problems.is_empty(), "{:?}", slots.problems);
+    assert_eq!(slots.stats.cargo_cf, 1.0); // the car's own CF left free
+    // A rigger cocoon, 1 CF or half a slot; a 4 CF smuggling compartment, 2.
+    assert_eq!(run(&paid(car(), "rigger-cocoon", 0, true)).mods.slots[0].used, 0.5);
+    assert_eq!(run(&paid(car(), "smuggling-compartment", 4, true)).mods.slots[0].used, 2.0);
+    // A portable facility: 50 CF or 25 slots.
+    assert_eq!(run(&paid(car(), "portable-facility", 0, true)).mods.slots[0].used, 25.0);
+}
+
+#[test]
+fn paid_in_slots_its_install_test_and_build_points_follow_the_slots() {
+    let r = run(&paid(car(), "valkyrie-module", 0, true));
+    assert_eq!(r.mods.lines[0].install_test, install_test(1.0));
+    let mut built = paid(car(), "valkyrie-module", 0, true);
+    built.mods[0].built_in = true;
+    assert_eq!(run(&built).mods.built_in_points, 2); // 2 a slot
+}
+
+#[test]
+fn a_mod_without_cargo_space_ignores_paying_in_slots() {
+    let plain = run(&with(car(), &["gridlink"]));
+    let r = run(&paid(car(), "gridlink", 0, true));
+    let used = |r: &Report| r.mods.slots.iter().map(|s| s.used).collect::<Vec<_>>();
+    assert_eq!(used(&r), used(&plain));
+}
+
+#[test]
+fn a_design_file_keeps_a_mod_paid_in_slots() {
+    let d = paid(car(), "rigger-cocoon", 0, true);
+    assert_eq!(files::from_text(&files::to_text(&d)).unwrap(), d);
 }
 
 #[test]
@@ -416,6 +463,20 @@ fn tires_are_for_wheeled_vehicles_and_cheaper_for_bikes_and_drones() {
     assert_eq!(run(&with(car(), &["racing-tires"])).mods.aftermarket_cost, 1_000);
     let r = run(&with(design("car", "hover", "basic"), &["racing-tires"]));
     assert!(has_problem(&r, "Racing Tires is only for wheeled"));
+}
+
+#[test]
+fn smart_tires_add_their_bonus_to_the_stat_line_and_racing_tires_only_a_note() {
+    // Smart tires suit any surface (p. 122): +5 Acceleration, +10 Speed
+    // Interval everywhere. Racing and off-road tires depend on the road.
+    let plain = run(&car());
+    let smart = run(&with(car(), &["smart-tires"]));
+    assert_eq!(smart.stats.acceleration, plain.stats.acceleration + 5);
+    assert_eq!(smart.stats.speed_interval, plain.stats.speed_interval + 10);
+    let racing = run(&with(car(), &["racing-tires"]));
+    assert_eq!(racing.stats.acceleration, plain.stats.acceleration);
+    assert_eq!(racing.stats.speed_interval, plain.stats.speed_interval);
+    assert!(racing.notes.iter().any(|n| n.starts_with("Racing tires")));
 }
 
 #[test]
