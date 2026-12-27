@@ -9,6 +9,7 @@ import type { Update } from "@tauri-apps/plugin-updater";
 import { checkNow, installUpdate, startUpdateChecks } from "./updater.ts";
 import { CANCEL, DONT_SAVE, mayClose, SAVE } from "./closing.ts";
 import { isPicture, loadPicture } from "./picture.ts";
+import { askWhere } from "./saving.ts";
 import { summary, takesCargo, usage, ZONES, type Zone, zoneAtPixel, zoneOf } from "./zones.ts";
 import { chassisLabel, consoleLabel, factor, fileName, powertrainLabel, signed, thousands } from "./format.ts";
 import {
@@ -1119,7 +1120,8 @@ async function discardOk(): Promise<boolean> {
 
 /** Saves to `target`, or asks where (Save As). True if it was saved. */
 async function saveTo(target: string | null): Promise<boolean> {
-  const where = target ?? (await save({ filters: FILTERS, defaultPath: `${design.name || "Vehicle"}.bav` }));
+  const dialog = (defaultPath: string) => save({ filters: FILTERS, defaultPath });
+  const where = target ?? (await askWhere(dialog, `${design.name || "Vehicle"}.bav`, "bav"));
   if (!where) return false;
   try {
     await invoke("save_design", { path: where, design });
@@ -1178,10 +1180,9 @@ const actions: Record<string, () => Promise<void>> = {
     await saveTo(null);
   },
   async exportPdf() {
-    const where = await save({
-      filters: [{ name: "PDF", extensions: ["pdf"] }],
-      defaultPath: `${design.name || "Vehicle"}.pdf`,
-    });
+    const filters = [{ name: "PDF", extensions: ["pdf"] }];
+    const dialog = (defaultPath: string) => save({ filters, defaultPath });
+    const where = await askWhere(dialog, `${design.name || "Vehicle"}.pdf`, "pdf");
     if (!where) return;
     try {
       await invoke("export_pdf", { path: where, design });

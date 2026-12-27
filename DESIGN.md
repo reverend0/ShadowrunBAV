@@ -1,11 +1,11 @@
 # ShadowrunBAV — Design Overview
 
-A Windows app for designing vehicles and drones from scratch by the rules of Shadowrun Sixth World's *Double Clutch*, "Build Your Dream" (pp. 147–157): pick a chassis, powertrain, and console, add design options, design modifications, and quality factors, and the app works out the vehicle's stats, Build Points, price, Availability, and the tests to design and build it. Then add mods ("Making It Yours", pp. 120–144), installed afterward or built into the design.
+A Windows and Linux app for designing vehicles and drones from scratch by the rules of Shadowrun Sixth World's *Double Clutch*, "Build Your Dream" (pp. 147–157): pick a chassis, powertrain, and console, add design options, design modifications, and quality factors, and the app works out the vehicle's stats, Build Points, price, Availability, and the tests to design and build it. Then add mods ("Making It Yours", pp. 120–144), installed afterward or built into the design.
 
 ## Goals
 
 - A tool to share with other players and gamemasters. So it holds only the names and numbers the calculations need, never the book's rules text or descriptions; the book stays the reference for what things do.
-- Windows first (Tauri also builds for macOS and Linux).
+- Windows first, and Linux (decided, 2026-12-27; see "Linux"). Tauri also builds for macOS, untested.
 - The rules live in Rust, which the owner is learning; TypeScript is only the window's UI.
 - Every rule has a test, and the book's three build examples are tests, as decided below where the book contradicts itself.
 
@@ -40,6 +40,13 @@ A Windows app for designing vehicles and drones from scratch by the rules of Sha
 - The toolbar also shows the version and Check for updates, which checks right away and says what it found.
 - Updates are signed with the project's own key (Tauri's updater, not code signing), and the app installs only an update that matches the public key it ships with. Each release carries `latest.json`, the installers, and their signatures (`RELEASING.md`). Drafts and pre-releases are never offered, since GitHub's "latest" release skips them.
 - Version 0.1.1 has no updater, so its users install the next version by hand.
+
+## Linux
+
+- Three packages, for 64-bit Intel and AMD: an AppImage (any distribution), a .deb, and an .rpm (`src-tauri/tauri.linux.conf.json`, which Tauri merges over the main settings on Linux). Each copy updates to the kind of package it came from; a .deb or .rpm asks for the user's password.
+- They're built on GitHub, since the owner's machine is Windows (`.github/workflows/linux.yml`, started by hand), on the oldest supported Ubuntu, so they run on more systems. The run also does every check on Linux, installs the .deb, and opens the app from it and from the AppImage: closing by itself or drawing a blank window fails the build. Its screenshots are kept to look at.
+- GitHub never has the updater's signing key: the packages come out unsigned and are signed on the owner's machine with the Windows installers (`RELEASING.md`).
+- Linux's save dialog doesn't add an extension to a name typed without one, as Windows' does. The app offers the name again with `.bav` or `.pdf` added (`src/saving.ts`), so the dialog itself asks before replacing a file.
 
 ## The vehicle's picture
 
@@ -143,7 +150,7 @@ Every place the book disagrees with itself or with its examples, what the app do
 ## Testing
 
 - `cargo test -p bav-core`: a test per rule, named after it, the book's three examples (as decided above, Examples 1 and 3 again with their mods), every chassis × powertrain × console combination, every mod on a car and a drone, Deadly Arts' options and turning it on and off (`milspec_tests.rs`), the smaller books' mods and packs (`book_tests.rs`), and design files saved and reopened.
-- `npm test`: the UI's text helpers, the mod picker's zones, and the update checks.
+- `npm test`: the UI's text helpers, the mod picker's zones, saving and closing, the update checks, and the update manifest (`scripts/release-manifest.mjs`).
 - Test data is made up; the book's examples are restated as numbers only.
 
 ## Future features

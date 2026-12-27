@@ -1,58 +1,41 @@
-// Writes a release's extra files from a signed build (`npm run tauri build`
-// with TAURI_SIGNING_PRIVATE_KEY set; see RELEASING.md):
+// Writes a release's extra files, once its Windows installers and Linux
+// packages are built and signed (see RELEASING.md):
 //
 // - latest.json, the update manifest installed copies check: the version,
-//   the notes, and each installer's download link and signature;
-// - SHA256SUMS.txt, the installers' checksums.
+//   the notes, and each package's download link and signature;
+// - SHA256SUMS.txt, the packages' checksums.
 //
 // Usage: node scripts/release-files.mjs [notes.md]
-// Both files land in target/release/bundle/, beside the installers.
+// Both files land in target/release/bundle/, beside the packages' folders.
 
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import { manifest, packages } from "./release-manifest.mjs";
 
-const conf = JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8"));
-const version = conf.version;
+const { version } = JSON.parse(readFileSync("src-tauri/tauri.conf.json", "utf8"));
 const bundle = "target/release/bundle";
-const download = `https://github.com/reverend0/ShadowrunBAV/releases/download/v${version}`;
+const files = packages(version).map(({ file }) => file);
 
-const installers = {
-  nsis: join(bundle, "nsis", `ShadowrunBAV_${version}_x64-setup.exe`),
-  msi: join(bundle, "msi", `ShadowrunBAV_${version}_x64_en-US.msi`),
-};
-
-for (const file of Object.values(installers)) {
-  if (!existsSync(file)) throw new Error(`${file} is missing: build ${version} first.`);
-  if (!existsSync(`${file}.sig`)) {
-    throw new Error(`${file}.sig is missing: build with TAURI_SIGNING_PRIVATE_KEY set (see RELEASING.md).`);
-  }
+for (const file of files) {
+  const path = join(bundle, file);
+  if (!existsSync(path)) throw new Error(`${path} is missing: build ${version} first (see RELEASING.md).`);
+  if (!existsSync(`${path}.sig`)) throw new Error(`${path}.sig is missing: sign it first (see RELEASING.md).`);
 }
 
-/** An installer's entry in the manifest: its signature and where to download it. */
-const entry = (file) => ({
-  signature: readFileSync(`${file}.sig`, "utf8").trim(),
-  url: `${download}/${basename(file)}`,
-});
-
 const notesFile = process.argv[2];
-const manifest = {
+const latest = manifest({
   version,
   notes: notesFile ? readFileSync(notesFile, "utf8").trim() : `ShadowrunBAV ${version}`,
-  pub_date: new Date().toISOString(),
-  platforms: {
-    // The NSIS installer is the default; the MSI is offered to copies
-    // installed from the MSI.
-    "windows-x86_64": entry(installers.nsis),
-    "windows-x86_64-nsis": entry(installers.nsis),
-    "windows-x86_64-msi": entry(installers.msi),
-  },
-};
-writeFileSync(join(bundle, "latest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
+  date: new Date().toISOString(),
+  signature: (file) => readFileSync(join(bundle, `${file}.sig`), "utf8").trim(),
+});
+writeFileSync(join(bundle, "latest.json"), `${JSON.stringify(latest, null, 2)}\n`);
 
-const sums = Object.values(installers)
-  .map((file) => `${createHash("sha256").update(readFileSync(file)).digest("hex")}  ${basename(file)}`)
-  .join("\n");
-writeFileSync(join(bundle, "SHA256SUMS.txt"), `${sums}\n`);
+const sums = files.map((file) => {
+  const hash = createHash("sha256").update(readFileSync(join(bundle, file))).digest("hex");
+  return `${hash}  ${basename(file)}`;
+});
+writeFileSync(join(bundle, "SHA256SUMS.txt"), `${sums.join("\n")}\n`);
 
 console.log(`Wrote ${bundle}/latest.json and SHA256SUMS.txt for ${version}.`);

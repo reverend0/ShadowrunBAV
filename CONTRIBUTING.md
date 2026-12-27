@@ -4,7 +4,7 @@
 
 ## Setting up
 
-You need Node.js 24 and npm, Rust (stable, from <https://rustup.rs>, with `rustfmt` and `clippy`), and on Windows the Visual Studio C++ Build Tools. Then:
+You need Node.js 24 and npm, Rust (stable, from <https://rustup.rs>, with `rustfmt` and `clippy`), and on Windows the Visual Studio C++ Build Tools, or on Linux WebKitGTK and friends (`libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev` on Ubuntu). Then:
 
 ```bash
 npm install
@@ -29,7 +29,7 @@ The first `tauri dev` compiles everything and takes a few minutes.
 - `data/mods.toml`: the mods ("Making It Yours"), with what each field means at its top.
 - `crates/bav-core/src/`: `catalog.rs` (the tables), `design.rs` (a design), `calc.rs` (the calculations), `mods.rs` (the mods on a design), `milspec.rs` (Deadly Arts' mil-spec options), `block.rs` (the stat block, as in ShadowrunEdit), `files.rs` (`.bav` files), `pdf.rs` (the PDF vehicle sheet), `tests.rs`, `mod_tests.rs`, `milspec_tests.rs`, and `book_tests.rs`.
 - `src-tauri/`: the window and its Tauri commands.
-- `src/`: the UI (`main.ts`), its text helpers (`format.ts`), update checks (`updater.ts`), the mod picker's zones (`zones.ts`), the vehicle's picture (`picture.ts`), and the JSON shapes shared with Rust (`types.ts`, kept in step with the Rust structs).
+- `src/`: the UI (`main.ts`), its text helpers (`format.ts`), update checks (`updater.ts`), the mod picker's zones (`zones.ts`), the vehicle's picture (`picture.ts`), asking where to save (`saving.ts`), asking to save before closing (`closing.ts`), and the JSON shapes shared with Rust (`types.ts`, kept in step with the Rust structs).
 
 ## Commands
 
@@ -37,6 +37,7 @@ The first `tauri dev` compiles everything and takes a few minutes.
 - Rust tests: `cargo test -p bav-core`.
 - The vehicle drawing: open `scripts/vehicle-art.html` in a browser and save its three pictures into `public/vehicles/` (the page says which is which).
 - UI tests: `npm test`. Type check: `npm run typecheck`. Lint: `npm run lint`.
-- Build an installer: `npm run tauri build` (NSIS and MSI, in `target/release/bundle/`). A release is signed for updates: see `RELEASING.md`.
+- Build an installer: `npm run tauri build` (NSIS and MSI on Windows; AppImage, .deb, and .rpm on Linux; in `target/release/bundle/`). A release is signed for updates: see `RELEASING.md`.
+- Test and build for Linux, on GitHub: `gh workflow run linux.yml --ref main` (`.github/workflows/linux.yml`); its packages and screenshots are the run's artifacts.
 - Print the catalog and a sample report as JSON (to check the UI outside the app): `cargo run -p bav-core --example report_json`.
 - Write a sample vehicle sheet: `cargo run -p bav-core --example sheet_pdf -- target/sample.pdf`.

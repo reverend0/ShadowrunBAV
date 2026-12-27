@@ -1,0 +1,110 @@
+# Tests the app on Linux and builds its packages (AppImage, .deb, .rpm).
+# Started by hand, for a release (RELEASING.md) or to check a change:
+#
+#   gh workflow run linux.yml --ref main
+#
+# The packages are left unsigned, as this run's "linux-packages" artifact:
+# the updater's signing key stays on the owner's machine, where they're
+# signed with the Windows installers. "linux-screenshots" shows the window
+# as it opened here.
+name: Linux
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: linux-${{ github.ref }}
+  cancel-in-progress: true
+
+# Read-only: it checks out, tests, and builds, and publishes nothing.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test and build
+    # The oldest supported Ubuntu, so the packages run on more systems (they
+    # need its glibc or newer).
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+
+      # WebKitGTK and friends for Tauri; Xvfb (a display with no screen) and
+      # ImageMagick to open the app and take its picture.
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev \
+            libayatana-appindicator3-dev librsvg2-dev xdg-utils xvfb imagemagick
+
+      - name: Install npm packages
+        run: npm ci
+
+      - name: Checks
+        run: |
+          npm run lint
+          npm run typecheck
+          npm test
+          cargo test -p bav-core
+
+      - name: Build the packages
+        run: |
+          rm -rf target/release/bundle
+          npm run tauri build
+
+      # The packages have to open, not just build: the .deb installed with
+      # the dependencies it names, and the AppImage as downloaded.
+      - name: Open the app from its packages
+        run: |
+          mkdir screenshots
+          open_app() { # name, command...
+            name="$1"; shift
+            xvfb-run -a -s "-screen 0 1280x900x24" bash -c '
+              name="$1"; shift
+              "$@" & app=$!
+              sleep 20
+              kill -0 "$app" || { echo "::error::$name closed by itself"; exit 1; }
+              import -window root "screenshots/$name.png"
+              kill "$app"
+            ' open_app "$name" "$@"
+            # A window that drew nothing is a color or two.
+            colors="$(identify -format %k "screenshots/$name.png")"
+            echo "$name: $colors colors"
+            [ "$colors" -gt 100 ] || { echo "::error::$name opened a blank window"; exit 1; }
+          }
+          sudo apt-get install -y ./target/release/bundle/deb/*.deb
+          open_app deb shadowrun-bav
+          chmod +x target/release/bundle/appimage/*.AppImage
+          open_app appimage target/release/bundle/appimage/*.AppImage --appimage-extract-and-run
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: always()
+        with:
+          name: linux-screenshots
+          path: screenshots/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: linux-packages
+          path: |
+            target/release/bundle/appimage/*.AppImage
+            target/release/bundle/deb/*.deb
+            target/release/bundle/rpm/*.rpm
+          if-no-files-found: error
+          retention-days: 14
