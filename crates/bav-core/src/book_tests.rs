@@ -4,7 +4,7 @@
 
 use crate::catalog::Catalog;
 use crate::design::{Design, InstalledMod};
-use crate::{Report, evaluate};
+use crate::{Report, evaluate, files};
 
 fn run(d: &Design) -> Report {
     evaluate(d, Catalog::builtin()).expect("the design's ids are in the catalog")
@@ -150,4 +150,27 @@ fn a_pack_lists_its_bodys_minimum() {
     let catalog = Catalog::builtin();
     let min = |id: &str| catalog.pack.iter().find(|p| p.id == id).and_then(|p| p.min_body);
     assert_eq!((min("riggers-baby"), min("combat-biker"), min("gun-ports")), (Some(10), Some(4), None));
+}
+
+#[test]
+fn a_design_file_keeps_which_pack_added_a_mod() {
+    let mut d = design("car", &["sixth-world-companion"], &[("spoof-kit", false), ("oil-slick-sprayer", false)]);
+    d.mods[1].pack = "dirty-tricks".into();
+    let reopened = files::from_text(&files::to_text(&d)).unwrap();
+    assert_eq!(reopened.mods, d.mods);
+}
+
+#[test]
+fn an_older_design_files_mods_have_no_pack() {
+    let d = files::from_text("format = 1\n\n[[mods]]\nid = \"spoof-kit\"\n").unwrap();
+    assert_eq!(d.mods[0].pack, "");
+}
+
+#[test]
+fn a_mods_pack_changes_no_results() {
+    let alone = design("car", &["sixth-world-companion"], &[("oil-slick-sprayer", false)]);
+    let mut packed = alone.clone();
+    packed.mods[0].pack = "dirty-tricks".into();
+    let (a, b) = (run(&alone), run(&packed));
+    assert_eq!((a.total_cost, a.problems), (b.total_cost, b.problems));
 }

@@ -207,12 +207,24 @@ pub struct InstalledMod {
     /// For a mod that takes cargo space: paid in chassis mod slots instead,
     /// half a slot a CF (p. 128; RULINGS.md R28).
     pub use_slots: bool,
+    /// The id of the pack that added it (a `[[pack]]` in `data/mods.toml`),
+    /// so the pack can be removed whole; empty for a mod picked by itself.
+    /// It changes nothing in the calculations.
+    pub pack: String,
 }
 
 impl Default for InstalledMod {
     /// One of a mod, installed afterward. (A count of 0 would mean none.)
     fn default() -> Self {
-        InstalledMod { id: String::new(), rating: 0, count: 1, built_in: false, note: String::new(), use_slots: false }
+        InstalledMod {
+            id: String::new(),
+            rating: 0,
+            count: 1,
+            built_in: false,
+            note: String::new(),
+            use_slots: false,
+            pack: String::new(),
+        }
     }
 }
 

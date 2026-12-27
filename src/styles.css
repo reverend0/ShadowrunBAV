@@ -466,6 +466,14 @@ summary {
   text-align: right;
 }
 
+.packs {
+  margin-bottom: 14px;
+}
+
+.packs .pack-mods {
+  margin: 0 0 6px 24px;
+}
+
 .zone-mod.off {
   color: var(--muted);
 }

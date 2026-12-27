@@ -9,6 +9,7 @@ import type { Update } from "@tauri-apps/plugin-updater";
 import { checkNow, installUpdate, startUpdateChecks } from "./updater.ts";
 import { CANCEL, DONT_SAVE, mayClose, SAVE } from "./closing.ts";
 import { isPicture, loadPicture } from "./picture.ts";
+import { addPack, modsOf, recognizePacks, removePack } from "./packs.ts";
 import { askWhere } from "./saving.ts";
 import { summary, takesCargo, usage, ZONES, type Zone, zoneAtPixel, zoneOf } from "./zones.ts";
 import { chassisLabel, consoleLabel, factor, fileName, powertrainLabel, signed, thousands } from "./format.ts";
@@ -791,7 +792,7 @@ function addMod(id: string): void {
   if (!def) return;
   // A rated mod starts at its lowest positive rating.
   const rating = def.rating_max == null ? 0 : Math.max(1, def.rating_min ?? 1);
-  design.mods = [...design.mods, { id, rating, count: 1, built_in: false, note: "", use_slots: false }];
+  design.mods = [...design.mods, { id, rating, count: 1, built_in: false, note: "", use_slots: false, pack: "" }];
   changed();
 }
 
@@ -861,31 +862,40 @@ function modsFieldset(): HTMLElement {
   );
 }
 
-/** A book's packs of mods (Sixth World Companion): picking one adds its mods. */
+/**
+ * A book's packs of mods (Sixth World Companion): tick one to add its mods,
+ * untick to remove them. One in the design stays listed with its book off.
+ */
 function packPicker(): HTMLElement[] {
-  const packs = catalog.pack.filter((p) => design.books.includes(p.book));
+  const packs = catalog.pack.filter((p) => design.books.includes(p.book) || modsOf(design.mods, p.id).length);
   if (!packs.length) return [];
+  const rows = packs.flatMap((pack) => {
+    const added = modsOf(design.mods, pack.id);
+    const box = el("input", { type: "checkbox" });
+    box.checked = added.length > 0;
+    box.addEventListener("change", () => {
+      design.mods = box.checked ? addPack(design.mods, pack) : removePack(design.mods, pack.id);
+      changed();
+    });
+    const row = el(
+      "label",
+      { class: "zone-mod" },
+      box,
+      el("span", { class: "mod-name" }, pack.name),
+      el("span", { class: "hint" }, pack.min_body == null ? "" : `Body ${pack.min_body} or more`),
+    );
+    if (!added.length) return [row];
+    // What it added, since its mods are spread over the zones.
+    const names = added.map((m) => catalog.mods.find((d) => d.id === m.id)?.name ?? m.id);
+    return [row, el("p", { class: "hint pack-mods" }, `Added ${names.join(", ")}.`)];
+  });
   return [
-    select(
-      "Add a pack",
-      "",
-      [
-        { value: "", label: "Choose a pack…" },
-        ...packs.map((p) => ({
-          value: p.id,
-          label: p.min_body == null ? p.name : `${p.name} (Body ${p.min_body} or more)`,
-        })),
-      ],
-      (id) => {
-        const pack = packs.find((p) => p.id === id);
-        if (!pack) return;
-        // Each mod as the pack lists it; a missing count is 1.
-        const added = pack.mods.map((m) => ({ ...m, count: Math.max(1, m.count) }));
-        design.mods = [...design.mods, ...added];
-        changed();
-      },
+    el(
+      "div",
+      { class: "packs" },
+      el("p", { class: "hint" }, "Packs: tick one to add its mods, each priced as usual, or untick it to remove them."),
+      ...rows,
     ),
-    el("p", { class: "hint" }, "A pack adds its mods, each priced as usual."),
   ];
 }
 
@@ -1168,7 +1178,8 @@ const actions: Record<string, () => Promise<void>> = {
     const chosen = await open({ filters: FILTERS, multiple: false });
     if (typeof chosen !== "string") return;
     try {
-      load(await invoke<Design>("open_design", { path: chosen }), chosen);
+      const opened = await invoke<Design>("open_design", { path: chosen });
+      load({ ...opened, mods: recognizePacks(opened.mods, catalog.pack) }, chosen);
     } catch (error) {
       await message(String(error), { title: "ShadowrunBAV", kind: "error" });
     }

@@ -141,7 +141,7 @@ Smooth Operations (p. 124): the drone-mounted tag sprayer installed permanently,
 
 Explosive Decompression (p. 97): Spaceworthy, for drones. It changes no stats, takes no slots, and costs the drone's own price, so the drone ends up costing twice as much (decided, R25); built in, it doubles the drone's price.
 
-Sixth World Companion (p. 71): its four vehicle packs (Dirty Tricks, Gun Ports, Rigger's Baby, Combat Biker). Picking one under Mods adds each of its mods, priced as usual, not at the pack's price (decided, R26); the list shows a pack's Body minimum. Its autosoft packs are software, not vehicle mods. Packs are `[[pack]]` entries in `data/mods.toml`.
+Sixth World Companion (p. 71): its four vehicle packs (Dirty Tricks, Gun Ports, Rigger's Baby, Combat Biker). Ticking one under Mods adds each of its mods, priced as usual, not at the pack's price (decided, R26), and lists them under it; unticking it removes them all, even ones changed since, and leaves the same mod picked separately. Each mod is saved with the pack that added it (`pack = "dirty-tricks"`); opening a file from 0.6.0 or earlier marks a pack whose every mod is there as listed (`src/packs.ts`). The list shows a pack's Body minimum, and a pack in the design stays listed with its book off. Its autosoft packs are software, not vehicle mods. Packs are `[[pack]]` entries in `data/mods.toml`.
 
 ## Rules decisions
 

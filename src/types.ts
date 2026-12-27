@@ -187,6 +187,8 @@ export interface InstalledMod {
   note: string;
   /** A cargo mod paid in chassis mod slots instead of cargo space. */
   use_slots: boolean;
+  /** The pack that added it, by id, or empty. */
+  pack: string;
 }
 
 export interface StatLine {

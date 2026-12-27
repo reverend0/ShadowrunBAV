@@ -27,6 +27,7 @@ fn with_installed(mut d: Design, mods: &[(&str, i32, i32, bool)]) -> Design {
             built_in,
             note: String::new(),
             use_slots: false,
+            pack: String::new(),
         })
         .collect();
     d
